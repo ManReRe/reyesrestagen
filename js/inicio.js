@@ -20,6 +20,7 @@
   function elegir(id) {
     campo.value = ""; sugerir(); campo.blur();
     if (numeroDe[id] && generacion(numeroDe[id]) > LIMITE && !todas) verTodas(true, id);
+    if (numeroDe[id]) verDeCerca();
     var n = document.querySelector('#lienzo [data-persona="' + id + '"]');
     if (n) centrarEnLienzo(n);
     abrirFicha(id, n || campo);
@@ -68,6 +69,7 @@
   });
   $("#ver-parientes").onclick = function () { var p = $("#parientes"); p.hidden = !p.hidden; this.setAttribute("aria-expanded", !p.hidden); };
   $("#ir-a-mi").onclick = irAMi;
+  arrastrarArbol(); prepararZoom();
 
   // Los textos se miden con la tipografía ya cargada para que no se corte ninguno
   var listo = document.fonts ? Promise.all(["400 16px Figtree", "700 16px Figtree"].map(function (f) { return document.fonts.load(f); })) : Promise.resolve();

@@ -158,9 +158,10 @@ function dibujarAbanico() {
 
 function dibujarArbol() {
   (vista === "clasico" ? dibujarClasico : dibujarAbanico)();
-  var l = $("#lienzo");
-  $("#aviso").hidden = l.scrollWidth <= l.clientWidth + 2;
-  $("#ir-a-mi").hidden = l.scrollWidth <= l.clientWidth + 2;
+  var l = $("#lienzo"), s = l.firstElementChild;
+  if (!s) return;
+  medida = { w: +s.getAttribute("width"), h: +s.getAttribute("height") };
+  aplicarZoom();
   var b = $("#mas-generaciones"), hay = maxGeneracion() > LIMITE;
   b.hidden = !hay; b.setAttribute("aria-pressed", todas);
   b.textContent = todas ? "Ver solo las más cercanas" : "Ver las " + (maxGeneracion() + 1) + " generaciones";
@@ -169,7 +170,10 @@ function dibujarArbol() {
 }
 // Al abrir las generaciones antiguas se queda a la vista la persona desde la que se sube
 function verTodas(si, id) {
-  todas = si; cerrarFicha(); dibujarArbol();
+  todas = si; cerrarFicha();
+  if (id) { entero = false; zoom = 1; }
+  dibujarArbol();
+  if (entero) return mostrarEntero();
   if (!si) return;
   if (!id) id = hueco[Object.keys(hueco).map(Number).filter(function (n) { return generacion(n) === LIMITE && (hueco[2 * n] || hueco[2 * n + 1]); })[0]].id;
   var n = document.querySelector('#lienzo [data-persona="' + id + '"]');
@@ -181,6 +185,7 @@ function resaltar() {
   document.querySelectorAll("#ramas button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.rama === ramaActiva); });
 }
 function irAMi() {
+  verDeCerca();
   var l = $("#lienzo"), n = l.querySelector('[data-persona="' + YO + '"]');
   n.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
 }
@@ -189,4 +194,81 @@ function centrarEnMi() {
   if (!n) return;
   var a = n.getBoundingClientRect(), b = l.getBoundingClientRect();
   l.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;
+}
+// Tamaño del árbol: 1 es el normal; «entero» lo encoge hasta que cabe en la pantalla
+var zoom = 1, entero = false, medida = { w: 1, h: 1 };
+function zoomEntero() { return Math.min(1, $("#lienzo").clientWidth / medida.w, Math.max(200, innerHeight - 190) / medida.h); }
+function aplicarZoom() {
+  var l = $("#lienzo"), s = l.firstElementChild, minimo = zoomEntero();
+  zoom = entero ? minimo : Math.max(minimo, Math.min(2, zoom));
+  s.style.width = medida.w * zoom + "px"; s.style.height = medida.h * zoom + "px";
+  // De lejos las líneas se engordan para que no desaparezcan
+  s.style.setProperty("--grueso", Math.max(6, 1.6 / zoom) + "px");
+  var sobra = l.scrollWidth > l.clientWidth + 2;
+  $("#aviso").hidden = $("#ir-a-mi").hidden = !sobra;
+  l.classList.toggle("movible", sobra);
+  $("#alejar").disabled = zoom <= minimo + 0.001; $("#acercar").disabled = zoom >= 2;
+  $("#entero").textContent = entero ? "Ver de cerca" : "Ver entero";
+}
+// Cambia el tamaño sin mover el punto (x, y) de la pantalla
+function hacerZoom(nuevo, x, y) {
+  var l = $("#lienzo"), s = l.firstElementChild, a = s.getBoundingClientRect(), b = l.getBoundingClientRect();
+  if (x === undefined) { x = b.left + b.width / 2; y = (Math.max(64, b.top) + Math.min(innerHeight, b.bottom)) / 2; }
+  var px = (x - a.left) / a.width, py = (y - a.top) / a.height;
+  cerrarFicha(); entero = nuevo <= zoomEntero(); zoom = nuevo; aplicarZoom();
+  a = s.getBoundingClientRect();
+  l.scrollLeft += a.left + px * a.width - x;
+  scrollBy({ top: s.getBoundingClientRect().top + py * a.height - y, behavior: "instant" });
+}
+function mostrarEntero() {
+  cerrarFicha(); entero = true; aplicarZoom();
+  scrollBy({ top: $("#lienzo").getBoundingClientRect().top - $(".barra").offsetHeight - 6, behavior: "instant" });
+}
+// Vuelve al tamaño normal si de lejos no se leen los nombres
+function verDeCerca() { if (zoom < 0.7) { entero = false; zoom = 1; aplicarZoom(); } }
+function prepararZoom() {
+  var l = $("#lienzo"), pinza = null;
+  $("#acercar").onclick = function () { hacerZoom(zoom * 1.4); };
+  $("#alejar").onclick = function () { hacerZoom(zoom / 1.4); };
+  $("#entero").onclick = function () {
+    if (!entero) return mostrarEntero();
+    entero = false; zoom = 1; aplicarZoom();
+    l.querySelector(".yo").scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  };
+  // Control y rueda del ratón, o dos dedos en el panel táctil
+  l.addEventListener("wheel", function (e) {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    hacerZoom(zoom * Math.exp(-Math.max(-25, Math.min(25, e.deltaY)) / 100), e.clientX, e.clientY);
+  }, { passive: false });
+  // Pellizco con dos dedos en el móvil
+  function dedos(e) { var a = e.touches[0], b = e.touches[1]; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; }
+  l.addEventListener("touchstart", function (e) { if (e.touches.length === 2) { e.preventDefault(); pinza = { d: dedos(e).d, zoom: zoom }; } }, { passive: false });
+  l.addEventListener("touchmove", function (e) {
+    if (!pinza || e.touches.length !== 2) return;
+    e.preventDefault();
+    var t = dedos(e); hacerZoom(pinza.zoom * t.d / pinza.d, t.x, t.y);
+  }, { passive: false });
+  l.addEventListener("touchend", function () { pinza = null; });
+}
+// Con el ratón, se mantiene pulsado y se arrastra, como en un mapa. Con el dedo ya se desliza solo
+function arrastrarArbol() {
+  var l = $("#lienzo"), desde = null, movido = false;
+  l.addEventListener("mousedown", function (e) {
+    movido = false;
+    if (e.button === 0 && l.classList.contains("movible")) desde = { x: e.clientX, y: e.clientY, izq: l.scrollLeft, alto: scrollY };
+  });
+  function soltar() { desde = null; l.classList.remove("arrastrando"); }
+  addEventListener("mousemove", function (e) {
+    if (!desde) return;
+    if (!(e.buttons & 1)) return soltar();
+    var dx = e.clientX - desde.x, dy = e.clientY - desde.y;
+    if (!movido && Math.abs(dx) + Math.abs(dy) < 6) return;
+    if (!movido) { movido = true; cerrarFicha(); l.classList.add("arrastrando"); }
+    l.scrollLeft = desde.izq - dx;
+    scrollTo({ top: desde.alto - dy, behavior: "instant" });
+  });
+  addEventListener("mouseup", function () { soltar(); setTimeout(function () { movido = false; }, 0); });
+  // Al soltar después de arrastrar no se abre ninguna ficha
+  addEventListener("click", function (e) { if (movido) { movido = false; e.stopPropagation(); e.preventDefault(); } }, true);
 }

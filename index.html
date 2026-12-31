@@ -31,9 +31,12 @@
         <button type="button" data-vista="clasico" aria-pressed="true">Árbol clásico</button><button type="button" data-vista="abanico" aria-pressed="false">Abanico</button>
       </div>
     </div>
-    <p id="aviso" class="aviso" hidden>Desliza hacia los lados para ver todo el árbol</p>
+    <p id="aviso" class="aviso" hidden>Mantén pulsado y arrastra para moverte por el árbol</p>
     <div id="lienzo" class="lienzo" tabindex="0" aria-label="Árbol de la familia"></div>
-    <button id="ir-a-mi" class="ir-a-mi" type="button">Ir a mí</button>
+    <div class="moverse">
+      <button id="ir-a-mi" class="ir-a-mi" type="button">Ir a mí</button>
+      <div class="acercar" role="group" aria-label="Tamaño del árbol"><button id="alejar" type="button" aria-label="Alejar">−</button><button id="acercar" type="button" aria-label="Acercar">+</button><button id="entero" type="button">Ver entero</button></div>
+    </div>
     <div class="bajo-arbol">
       <button id="ver-parientes" class="pastilla" type="button" aria-expanded="false" aria-controls="parientes">Tíos, primos y otros parientes</button>
       <div id="parientes" class="parientes" hidden></div>
