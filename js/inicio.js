@@ -19,7 +19,7 @@
   function marcar() { lista.querySelectorAll("[data-id]").forEach(function (o, i) { o.setAttribute("aria-selected", i === sel); }); campo.setAttribute("aria-activedescendant", sel >= 0 ? "op" + sel : ""); }
   function elegir(id) {
     campo.value = ""; sugerir(); campo.blur();
-    if (numeroDe[id] && generacion(numeroDe[id]) > LIMITE && !todas) verTodas(true, id);
+    if (numeroDe[id]) abrirHasta(numeroDe[id]);
     if (numeroDe[id]) verDeCerca();
     var n = document.querySelector('#lienzo [data-persona="' + id + '"]');
     if (n) centrarEnLienzo(n);
@@ -46,7 +46,7 @@
     if ((x = t.closest("[data-documento]"))) { var i = DOCUMENTOS.findIndex(function (d) { return d.id === x.dataset.documento; }); if (i >= 0) abrirVisor(DOCUMENTOS, i); return; }
     if (!t.closest("#ficha")) cerrarFicha();
     if (t.closest("#mas-generaciones")) return verTodas(!todas);
-    if ((x = t.closest("[data-mas]"))) return verTodas(true, x.dataset.mas);
+    if ((x = t.closest("[data-mas]"))) return abrirPadres(+x.dataset.mas);
     if ((x = t.closest("[data-rama]"))) { ramaActiva = ramaActiva === x.dataset.rama ? null : x.dataset.rama; return resaltar(); }
     if ((x = t.closest("[data-vista]"))) {
       vista = x.dataset.vista;
@@ -63,7 +63,7 @@
     if ($("#visor").open) { if (e.key === "ArrowLeft") moverVisor(-1); if (e.key === "ArrowRight") moverVisor(1); if (e.key === "+") zoomVisor(0.5); if (e.key === "-") zoomVisor(-0.5); return; }
     if (e.key === "Escape") cerrarFicha();
     var m = e.target.closest && e.target.closest("[data-mas]");
-    if (m && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return verTodas(true, m.dataset.mas); }
+    if (m && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return abrirPadres(+m.dataset.mas); }
     var n = e.target.closest && e.target.closest(".nodo");
     if (n && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrirFicha(n.dataset.persona, n); }
   });

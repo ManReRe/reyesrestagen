@@ -1,9 +1,11 @@
 // Árbol clásico y abanico
 var vista = "clasico", ramaActiva = null;
-// Se abre hasta los trastatarabuelos; el botón enseña las generaciones anteriores
-var LIMITE = 5, todas = false;
-function seVe(n) { return hueco[n] && (todas || generacion(n) <= LIMITE); }
-function generacionesVistas() { return todas ? maxGeneracion() : Math.min(LIMITE, maxGeneracion()); }
+// Se abre hasta los bisabuelos; con «+» se abren los padres de una persona y con «−» se cierran
+var INICIO = 3, todas = false, abiertos = {};
+// Las secciones de más abajo cuentan como cercanos hasta los trastatarabuelos
+var LIMITE = 5;
+function seVe(n) { return !!hueco[n] && (todas || generacion(n) <= INICIO || (!!abiertos[n >> 1] && seVe(n >> 1))); }
+function generacionesVistas() { return Math.max.apply(null, Object.keys(hueco).map(function (n) { return seVe(+n) ? generacion(+n) : 0; })); }
 var pincel = document.createElement("canvas").getContext("2d");
 function ancho(t, px, peso) { pincel.font = (peso || 400) + " " + px + "px Figtree, system-ui, sans-serif"; return pincel.measureText(t).width; }
 function medidas(g) { return g <= 2 ? { n: 19, a: 15.5, f: 14, alto: 132, circulo: true } : { n: 16.5, a: 14.5, f: 13.5, alto: 92, circulo: false }; }
@@ -47,15 +49,18 @@ function interrogante(n, x, y) {
   return '<g class="falta rama-' + ramaDeNumero(n) + '" data-r="' + ramasDe(n) + '"><path d="M' + x + " " + (y - 6) + "V" + (y - 17) + '"/><circle cx="' + x + '" cy="' + (y - 33) + '" r="15"/><text x="' + x + '" y="' + (y - 27.5) + '" text-anchor="middle">?</text></g>';
 }
 
-function masAtras(n, x, y) {
-  return '<g class="falta mas rama-' + ramaDeNumero(n) + '" data-r="' + ramasDe(n) + '" data-mas="' + hueco[n].id + '" role="button" tabindex="0" aria-label="Ver los antepasados de ' + esc(nombreCompleto(hueco[n])) + '"><path d="M' + x + " " + (y - 6) + "V" + (y - 17) + '"/><circle cx="' + x + '" cy="' + (y - 33) + '" r="15"/><text x="' + x + '" y="' + (y - 27.5) + '" text-anchor="middle">+</text></g>';
+// Círculo que abre («+») o cierra («−») a los padres de n
+function abreCierra(n, x, y, r) {
+  var a = !!abiertos[n];
+  return '<g class="falta mas rama-' + ramaDeNumero(n) + '" data-r="' + ramasDe(n) + '" data-mas="' + n + '" role="button" tabindex="0" aria-label="' + (a ? "Cerrar" : "Abrir") + " los padres de " + esc(nombreCompleto(hueco[n])) + '"><circle cx="' + x + '" cy="' + y + '" r="' + r + '"/><text x="' + x + '" y="' + (y + 5.5) + '" text-anchor="middle">' + (a ? "−" : "+") + "</text></g>";
 }
+function tieneMas(n) { return !todas && generacion(n) >= INICIO && (hueco[2 * n] || hueco[2 * n + 1]); }
 
 function dibujarClasico() {
   var caja = $("#lienzo"), W = caja.clientWidth - 48, G = generacionesVistas(), estira = 2.2, b;
   if (G < 1) return;
   do { b = bloque(2, estira); estira -= 0.05; } while (b.izq + b.der > W && estira >= 1);
-  var medio = Math.max(b.izq, todas ? 0 : b.der, W / 2) + 20, total = todas ? Math.max(medio * 2, medio + b.der + 20) : medio * 2;
+  var medio = Math.max(b.izq, W / 2) + 20, total = medio + Math.max(b.der, W / 2) + 20;
   var filas = {}, y = 62, paso = 104;
   for (var g = G; g >= 1; g--) { filas[g] = y; y += medidas(g).alto + paso; }
   var yoY = y - 8, yo = porId[YO], altoYo = medidas(0).alto;
@@ -70,7 +75,11 @@ function dibujarClasico() {
       if (p) nodos += nodo(p, n, x, y, b.w / 2, a, i ? "der" : "izq", b.g);
       else nodos += '<g class="falta rama-' + ramaDeNumero(n) + '" data-r="' + ramasDe(n) + '"><circle cx="' + m + '" cy="' + (y + a / 2) + '" r="20"/><text x="' + m + '" y="' + (y + a / 2 + 6) + '" text-anchor="middle">?</text></g>';
       if (p && !hueco[2 * n] && !hueco[2 * n + 1]) (dudas[b.g] = dudas[b.g] || []).push(m), nodos += interrogante(n, m, y);
-      else if (p && !seVe(2 * n) && !seVe(2 * n + 1)) (dudas[b.g] = dudas[b.g] || []).push(m), nodos += masAtras(n, m, y);
+      else if (p && tieneMas(n)) {
+        (dudas[b.g] = dudas[b.g] || []).push(m);
+        if (!abiertos[n]) nodos += '<g class="falta rama-' + ramaDeNumero(n) + '" data-r="' + ramasDe(n) + '"><path d="M' + m + " " + (y - 6) + "V" + (y - 17) + '"/></g>';
+        nodos += abreCierra(n, m, y - 33, 15);
+      }
     });
     nodos += '<path d="M' + cx + " " + y + "V" + fondo + '" stroke="var(--gris)" stroke-width="2" data-r="' + ramasDe(hijo) + '"/>';
     var pa = hueco[b.n], ma = hueco[b.n + 1], boda = pa && ma && bodaDe(pa, ma), an = ano(boda);
@@ -89,7 +98,7 @@ function dibujarClasico() {
   var hermanos = [yo].concat(hermanosDe(yo)).sort(function (a, b) { return (ano(a.nacimiento) || 0) - (ano(b.nacimiento) || 0); });
   var wYo = Math.max.apply(null, hermanos.map(function (h) { return anchoMitad(h, 0) + 20; }));
   function hx(k) { return medio + (k - (hermanos.length - 1) / 2) * (wYo + 16); }
-  medio = Math.max(medio, hermanos.length * (wYo + 16) / 2 + 20); total = Math.max(total, medio * 2);
+  medio = Math.max(medio, hermanos.length * (wYo + 16) / 2 + 20); total = Math.max(total, medio + hermanos.length * (wYo + 16) / 2 + 20);
   pintar(b, medio, medio);
   hermanos.forEach(function (h, k) { nodos += nodo(h, 1, hx(k) - wYo / 2, yoY, wYo, altoYo, "solo", 0); });
   for (g = G; g >= 1; g--) {
@@ -104,41 +113,41 @@ function dibujarClasico() {
 }
 
 function dibujarAbanico() {
-  var G = generacionesVistas(), radios = [84], g, n, sector = {}, numeros = [];
+  var G = generacionesVistas(), radios = [84], g, n, sector = {}, numeros = [], reparto = G > INICIO, letra = todas ? 11.5 : 13;
   // Con todas las generaciones, cada persona ocupa según los antepasados que tiene encima
   function hojas(n) { return seVe(2 * n) || seVe(2 * n + 1) ? hojas(2 * n) + hojas(2 * n + 1) : 1; }
   (function repartir(n, a0, a1) {
     if (n > 1) { sector[n] = [a0, a1]; numeros.push(n); }
-    if (generacion(n) >= G || (n > 1 && todas && !hueco[n])) return;
-    if (n > 1 && todas && !hueco[2 * n] && !hueco[2 * n + 1]) return;
-    var h = hojas(2 * n), parte = !todas ? 0.5 : h / (h + hojas(2 * n + 1));
-    if (todas && generacion(n) < 3) parte = (parte + 0.5) / 2;
+    if (generacion(n) >= G || (n > 1 && reparto && !hueco[n])) return;
+    if (n > 1 && reparto && !seVe(2 * n) && !seVe(2 * n + 1)) return;
+    var h = hojas(2 * n), parte = !reparto ? 0.5 : h / (h + hojas(2 * n + 1));
+    if (reparto && generacion(n) < 3) parte = (parte + 0.5) / 2;
     var medio = a0 + (a1 - a0) * parte;
     repartir(2 * n, a0, medio); repartir(2 * n + 1, medio, a1);
   })(1, 0, Math.PI);
-  function largo(p) { return ancho(nombreCorto(p) + " " + apellidos(p), 11.5, 600); }
+  function largo(p) { return ancho(nombreCorto(p) + " " + apellidos(p), letra, 600); }
   function angulo(n) { return sector[n][1] - sector[n][0]; }
   for (g = 1; g <= G; g++) {
     var pide = 0, curva = 0, fino = 0;
     numeros.forEach(function (n) {
       if (generacion(n) !== g || !hueco[n]) return;
       var a = Math.max(ancho(nombreCorto(hueco[n]), 16, 700), ancho(apellidos(hueco[n]), 14.5));
-      pide = Math.max(pide, todas ? largo(hueco[n]) : a); curva = Math.max(curva, (a + 24) / angulo(n)); fino = Math.max(fino, 14 / angulo(n));
+      pide = Math.max(pide, reparto ? largo(hueco[n]) : a); curva = Math.max(curva, (a + 24) / angulo(n)); fino = Math.max(fino, (todas ? 14 : 30) / angulo(n));
     });
     // Hasta los bisabuelos, el nombre sigue la curva; más arriba va a lo largo del radio
-    radios[g] = g <= 3 ? Math.max(radios[g - 1] + 100, curva + 40, todas ? 2 * (curva + 8) - radios[g - 1] : 0) : radios[g - 1] + pide + 34;
-    if (g > 3 && todas) radios[g] = Math.max(radios[g], 2 * fino - radios[g - 1]);
+    radios[g] = g <= 3 ? Math.max(radios[g - 1] + 100, curva + 40, reparto ? 2 * (curva + 8) - radios[g - 1] : 0) : radios[g - 1] + pide + 34;
+    if (g > 3 && reparto) radios[g] = Math.max(radios[g], 2 * fino - radios[g - 1]);
   }
-  var R = radios[G], cx = R + 24, cy = R + 24, s = "", defs = "";
+  var R = radios[G], cx = R + 36, cy = R + 36, s = "", defs = "", signos = "";
   function pt(r, a) { return (cx - r * Math.cos(a)).toFixed(2) + " " + (cy - r * Math.sin(a)).toFixed(2); }
   numeros.forEach(function (n) {
     var g = generacion(n), a0 = sector[n][0], a1 = sector[n][1], r0 = radios[g - 1], r1 = radios[g], p = hueco[n], am = (a0 + a1) / 2;
     var d = "M" + pt(r0, a0) + "L" + pt(r1, a0) + "A" + r1 + " " + r1 + " 0 0 1 " + pt(r1, a1) + "L" + pt(r0, a1) + "A" + r0 + " " + r0 + " 0 0 0 " + pt(r0, a0) + "z";
     if (!p) { s += '<path class="sector hueco" d="' + d + '" data-r="' + ramasDe(n) + '"/>'; return; }
     var v = claseVivo(p), rm = (r0 + r1) / 2, t = "";
-    if (todas && g > 3) {
+    if (reparto && g > 3) {
       var gt = am * 180 / Math.PI;
-      t = '<text class="' + v.trim() + '" font-size="11.5" font-weight="600" text-anchor="middle" transform="translate(' + pt(rm, am) + ") rotate(" + (gt > 90 ? gt - 180 : gt) + ')" y="4">' + esc(nombreCorto(p) + " " + apellidos(p)) + "</text>";
+      t = '<text class="' + v.trim() + '" font-size="' + letra + '" font-weight="600" text-anchor="middle" transform="translate(' + pt(rm, am) + ") rotate(" + (gt > 90 ? gt - 180 : gt) + ')" y="4">' + esc(nombreCorto(p) + " " + apellidos(p)) + "</text>";
     } else [[nombreCorto(p), 16, 700, 14, v], [apellidos(p), 14.5, 400, -6, v], [anos(p), 13, 400, -25, ""]].forEach(function (l, i) {
       if (g <= 3) {
         defs += '<path id="c' + n + "-" + i + '" d="M' + pt(rm + l[3], a0) + "A" + (rm + l[3]) + " " + (rm + l[3]) + " 0 0 1 " + pt(rm + l[3], a1) + '"/>';
@@ -149,11 +158,12 @@ function dibujarAbanico() {
       }
     });
     s += '<g class="nodo rama-' + ramaDeNumero(n) + (p.estado === "probable" ? " probable" : "") + '" data-persona="' + p.id + '" data-r="' + ramasDe(n) + '" role="button" tabindex="0" aria-label="' + esc(nombreCompleto(p) + ", " + parentesco(p)) + '"><path class="caja gajo" d="' + d + '"/>' + t + "</g>";
+    if (tieneMas(n)) { var donde = pt(r1 + (abiertos[n] ? 0 : 18), am).split(" "); signos += abreCierra(n, +donde[0], +donde[1], 13); }
   });
   var yo = porId[YO], v1 = claseVivo(yo), r = radios[0] - 6;
   s += '<g class="nodo yo rama-0" data-persona="' + YO + '" data-r="4 5 6 7" role="button" tabindex="0" aria-label="' + esc(nombreCompleto(yo)) + '"><path class="caja" d="M' + (cx - r) + " " + cy + "A" + r + " " + r + " 0 0 1 " + (cx + r) + " " + cy + 'z"/><text class="' + v1.trim() + '" x="' + cx + '" y="' + (cy - 34) + '" text-anchor="middle" font-size="16" font-weight="700">' + esc(yo.nombre) + '</text><text class="' + v1.trim() + '" x="' + cx + '" y="' + (cy - 15) + '" text-anchor="middle" font-size="14">' + esc(apellidos(yo)) + "</text></g>";
   var W = 2 * cx, H = cy + 16;
-  $("#lienzo").innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><defs>' + defs + "</defs>" + s + "</svg>";
+  $("#lienzo").innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><defs>' + defs + "</defs>" + s + signos + "</svg>";
 }
 
 function dibujarArbol() {
@@ -162,22 +172,37 @@ function dibujarArbol() {
   if (!s) return;
   medida = { w: +s.getAttribute("width"), h: +s.getAttribute("height") };
   aplicarZoom();
-  var b = $("#mas-generaciones"), hay = maxGeneracion() > LIMITE;
+  var b = $("#mas-generaciones"), hay = maxGeneracion() > INICIO;
   b.hidden = !hay; b.setAttribute("aria-pressed", todas);
   b.textContent = todas ? "Ver solo las más cercanas" : "Ver las " + (maxGeneracion() + 1) + " generaciones";
   centrarEnMi();
   resaltar();
 }
-// Al abrir las generaciones antiguas se queda a la vista la persona desde la que se sube
-function verTodas(si, id) {
-  todas = si; cerrarFicha();
-  if (id) { entero = false; zoom = 1; }
+// Las 18 generaciones se enseñan enteras; para leer los nombres se acerca
+function verTodas(si) {
+  todas = si; abiertos = {}; entero = si; zoom = 1; cerrarFicha(); dibujarArbol();
+  if (si) mostrarEntero();
+}
+// Abre o cierra a los padres de una persona sin que se mueva de su sitio
+function abrirPadres(n) {
+  var signo = '#lienzo [data-mas="' + n + '"]', l = $("#lienzo"), antes = $(signo).getBoundingClientRect(), lejos = entero;
+  if (abiertos[n]) Object.keys(abiertos).forEach(function (k) { var m = +k; while (m > n) m >>= 1; if (m === n) delete abiertos[k]; });
+  else abiertos[n] = true;
+  cerrarFicha(); l.classList.add("quieto"); dibujarArbol();
+  if (lejos) mostrarEntero();
+  else {
+    var a = $(signo).getBoundingClientRect();
+    l.scrollLeft += a.left - antes.left;
+    var tope = $(".barra").offsetHeight + (abiertos[n] ? 200 * zoom : 20);
+    scrollBy({ top: $(signo).getBoundingClientRect().top - Math.max(antes.top, tope), behavior: "instant" });
+  }
+  $(signo).focus({ preventScroll: true });
+}
+// Abre solo el camino que lleva hasta el número n
+function abrirHasta(n) {
+  if (seVe(n)) return;
+  for (var k = n >> 1; generacion(k) >= INICIO; k >>= 1) abiertos[k] = true;
   dibujarArbol();
-  if (entero) return mostrarEntero();
-  if (!si) return;
-  if (!id) id = hueco[Object.keys(hueco).map(Number).filter(function (n) { return generacion(n) === LIMITE && (hueco[2 * n] || hueco[2 * n + 1]); })[0]].id;
-  var n = document.querySelector('#lienzo [data-persona="' + id + '"]');
-  if (n) { centrarEnLienzo(n); n.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); }
 }
 function resaltar() {
   $("#lienzo").classList.toggle("con-rama", !!ramaActiva);
@@ -206,7 +231,7 @@ function aplicarZoom() {
   s.style.setProperty("--grueso", Math.max(6, 1.6 / zoom) + "px");
   var sobra = l.scrollWidth > l.clientWidth + 2;
   $("#aviso").hidden = $("#ir-a-mi").hidden = !sobra;
-  l.classList.toggle("movible", sobra);
+  l.classList.toggle("movible", sobra || medida.h * zoom > innerHeight - 100);
   $("#alejar").disabled = zoom <= minimo + 0.001; $("#acercar").disabled = zoom >= 2;
   $("#entero").textContent = entero ? "Ver de cerca" : "Ver entero";
 }
