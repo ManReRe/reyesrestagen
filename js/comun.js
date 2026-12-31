@@ -71,7 +71,7 @@ function parejasDe(p) {
 }
 
 var ASCENDIENTES = ["", "padre|madre", "abuelo|abuela", "bisabuelo|bisabuela", "tatarabuelo|tatarabuela", "trastatarabuelo|trastatarabuela"];
-var NUMEROS = ["", "", "", "", "", "", "Seis", "Siete", "Ocho", "Nueve", "Diez", "Once", "Doce"];
+var NUMEROS = ["", "", "", "", "", "", "Seis", "Siete", "Ocho", "Nueve", "Diez", "Once", "Doce", "Trece", "Catorce", "Quince", "Dieciséis", "Diecisiete", "Dieciocho"];
 function nombreFila(g) { return ["", "Padres", "Abuelos", "Bisabuelos", "Tatarabuelos", "Trastatarabuelos"][g] || (NUMEROS[g] || g) + " generaciones atrás"; }
 function parentesco(p) {
   if (p.parentesco) return p.parentesco;

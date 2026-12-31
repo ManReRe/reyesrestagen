@@ -5,6 +5,7 @@ Haz doble clic en `index.html`. Funciona sin internet y sin instalar nada. Tambi
 ## Dónde está cada cosa
 
 - `datos/personas.js`: personas y bodas.
+- `datos/antepasados.js`: antepasados de Rufo y Vicenta, y sus bodas. Mismo formato.
 - `datos/lugares.js`: pueblos, su posición y sus fotos.
 - `datos/documentos.js`: documentos, fotos, vídeos y audios.
 - `datos/textos.js`: títulos, anécdotas, origen del apellido y plan.

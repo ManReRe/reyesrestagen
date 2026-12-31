@@ -10,9 +10,9 @@ function pintarPortada() {
   var yo = porId[YO];
   $("#titular").innerHTML = "Familia<br>" + esc(apellidos(yo));
   document.title = "Familia " + apellidos(yo);
-  var pueblos = LUGARES.filter(function (l) { return !l.sinPueblo; }), as = sucesos().map(function (s) { return ano(s.e); }).filter(Boolean);
+  var pueblos = LUGARES.filter(function (l) { return !l.sinPueblo; }), as = sucesos().filter(function (s) { return !s.e.aprox; }).map(function (s) { return ano(s.e); }).filter(Boolean);
   $("#resumen").textContent = plural(PERSONAS.length, "persona", "personas") + " de " + plural(maxGeneracion() + 1, "generación", "generaciones") + ", entre " + plural(pueblos.length, "ciudad o pueblo", "ciudades y pueblos") + ". " +
-    (as.length ? "La fecha más antigua es de " + Math.min.apply(null, as) + "." : "Todavía no conocemos ninguna fecha.");
+    (as.length ? "La fecha exacta más antigua es de " + Math.min.apply(null, as) + "." : "Todavía no conocemos ninguna fecha.");
   $("#ramas").innerHTML = [4, 5, 6, 7].map(function (r) {
     var p = hueco[r];
     return '<button type="button" class="rama-' + r + '" data-rama="' + r + '" aria-pressed="false">' + punto(r) + '<span class="' + (p ? claseVivo(p).trim() : "") + '">' + esc(p ? apellidos(p) : NOMBRE_RAMA[r]) + "</span></button>";
@@ -33,7 +33,8 @@ function pintarParientes() {
   $("#leyenda").innerHTML = [4, 5, 6, 7].map(function (r) { return "<span>" + punto(r) + NOMBRE_RAMA[r] + " y sus antepasados</span>"; }).join("") +
     '<span><svg width="34" height="22" aria-hidden="true"><g class="sello"><rect x="1" y="1" width="32" height="20" rx="10"/><circle cx="14" cy="11" r="5"/><circle cx="20" cy="11" r="5"/></g></svg>Pareja</span>' +
     '<span><svg width="34" height="22" aria-hidden="true"><rect x="2" y="2" width="30" height="18" rx="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/></svg>Parentesco probable</span>' +
-    '<span><svg width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/><text x="12" y="17" text-anchor="middle" font-size="14" fill="currentColor">?</text></svg>Padres por encontrar</span>';
+    '<span><svg width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/><text x="12" y="17" text-anchor="middle" font-size="14" fill="currentColor">?</text></svg>Padres por encontrar</span>' +
+    '<span><svg width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/><text x="12" y="17" text-anchor="middle" font-size="14" fill="currentColor">+</text></svg>Hay más antepasados</span>';
 }
 
 function pintarAnecdotas() {
@@ -120,7 +121,7 @@ function kilometros(a, b) {
 }
 function pintarLugares() {
   if (!LUGARES.length) return seccion("lugares", "Lugares", "Todavía no hay lugares.");
-  var c = LUGARES[0], otros = LUGARES.slice(1), C = 320, max = Math.max.apply(null, otros.filter(function (l) { return !l.sinPueblo; }).map(function (l) { return kilometros(c, l); }).concat(1)), m = "", r = Math.PI / 180;
+  var c = LUGARES[0], otros = LUGARES.slice(1).filter(function (l) { return !l.cerca; }), C = 320, max = Math.max.apply(null, otros.filter(function (l) { return !l.sinPueblo; }).map(function (l) { return kilometros(c, l); }).concat(1)), m = "", r = Math.PI / 180;
   m += '<circle class="aro" cx="' + C + '" cy="' + C + '" r="110"/><circle class="aro" cx="' + C + '" cy="' + C + '" r="220"/><text class="km" x="' + C + '" y="34" text-anchor="middle">Norte</text><path d="M' + C + ' 44v24" stroke="#cdb2c1" stroke-width="2"/>';
   otros.forEach(function (l) {
     var km = kilometros(c, l), dx = (l.lon - c.lon) * Math.cos((l.lat + c.lat) / 2 * r), dy = l.lat - c.lat, a = Math.atan2(dy, dx);
@@ -135,8 +136,14 @@ function pintarLugares() {
   m += '<circle cx="' + C + '" cy="' + C + '" r="13" fill="#f9eef4"/><text x="' + (C - 22) + '" y="' + (C + 6) + '" text-anchor="end" style="font-size:21px">' + esc(c.nombre) + "</text>";
   var verbo = { nacimiento: "Nacimiento", boda: "Boda", muerte: "Muerte" };
   var textos = LUGARES.map(function (l) {
-    var h = sucesos().filter(function (s) { return s.e.lugar === l.id && ano(s.e); }).sort(function (a, b) { return ano(a.e) - ano(b.e); }).map(function (s) { return "<br>" + verbo[s.tipo] + " de " + s.personas.map(function (p) { return boton(p); }).join(" y ") + ", " + (s.e.aprox ? "hacia " : "") + ano(s.e) + "."; }).join("");
-    return '<div class="sitio"><h3>' + esc(l.nombre) + "</h3><p>" + conNombres(l.texto || "") + (l.texto ? h : h.replace("<br>", "")) + "</p></div>";
+    // Los sucesos más antiguos van plegados para no alargar la lista
+    function antiguo(s) { return s.personas.every(function (p) { return numeroDe[p.id] && generacion(numeroDe[p.id]) > LIMITE; }); }
+    var todos = sucesos().filter(function (s) { return s.e.lugar === l.id && ano(s.e); }).sort(function (a, b) { return ano(a.e) - ano(b.e); });
+    function lineas(x) { return x.map(function (s) { return "<br>" + verbo[s.tipo] + " de " + s.personas.map(function (p) { return boton(p); }).join(" y ") + ", " + (s.e.aprox ? "hacia " : "") + ano(s.e) + "."; }).join(""); }
+    var h = lineas(todos.filter(function (s) { return !antiguo(s); })), viejos = todos.filter(antiguo);
+    var dist = l.cerca ? "A " + Math.round(kilometros(l, lugar(l.cerca))) + " km de " + nombreLugar(l.cerca) + "." : "";
+    return '<div class="sitio"><h3>' + esc(l.nombre) + "</h3><p>" + (dist || conNombres(l.texto || "")) + (l.texto || dist ? h : h.replace("<br>", "")) + "</p>" +
+      (viejos.length ? '<details><summary>' + plural(viejos.length, "momento más antiguo", "momentos más antiguos") + "</summary><p>" + lineas(viejos).replace("<br>", "") + "</p></details>" : "") + "</div>";
   }).join("");
   var album = LUGARES.filter(function (l) { return l.foto; }).map(function (l) { return '<figure><img loading="lazy" src="' + esc(l.foto.archivo) + '" alt="' + esc(l.foto.pie) + '"><figcaption>' + esc(l.foto.pie) + "<small>" + esc(l.foto.autor) + ", " + esc(l.foto.licencia) + "</small></figcaption></figure>"; }).join("");
   seccion("lugares", "Lugares", "", '<div class="dos"><svg class="mapa" viewBox="0 0 640 640" role="img" aria-label="Mapa de los lugares de la familia">' + m + "</svg><div>" + textos + '</div></div><div class="album">' + album + "</div>");
@@ -144,19 +151,23 @@ function pintarLugares() {
 
 function pintarApellidos() {
   // Cada generación aporta el apellido de las mujeres de la anterior; el segundo apellido adelanta el de su madre
-  var h = "", G = maxGeneracion() + 1;
+  var h = "", antiguas = "", G = maxGeneracion() + 1;
   for (var g = 1; g <= G; g++) {
     var ns = []; for (var n = Math.pow(2, g); n < Math.pow(2, g + 1); n++) if (g === 1 || n % 2) ns.push(n);
     var b = ns.map(function (n) {
       var p = hueco[n], hijo = hueco[Math.floor(n / 2)];
       if (!p && !hijo) return "";
+      // Muy atrás solo se ponen los apellidos conocidos, y cada persona una vez
+      if (g > LIMITE && (!p || !p.ap1 || numeroDe[p.id] !== n)) return "";
       var a = p ? p.ap1 : hijo.ap2, q = p || hijo;
       return '<button type="button" aria-expanded="false" class="rama-' + ramaDeNumero(n) + (a ? "" : " pendiente") + '" data-quien="' + q.id + '" data-via="' + (p ? "" : "madre") + '" data-falta="' + (a ? "" : "1") + '">' + esc(a || "Por saber") + "</button>";
     }).join("");
     var t = g === 1 ? "El padre y la madre" : g === 2 ? "Las abuelas" : "Las " + nombreFila(g).toLowerCase().replace(/buelos$/, "buelas");
     if (g > 5) t = "Las mujeres de " + nombreFila(g).toLowerCase();
-    if (b) h += '<div class="generacion"><p>' + t + '</p><div class="apellidos" style="--t:' + ["", "clamp(52px,8vw,104px)", "clamp(42px,6vw,76px)", "clamp(33px,4.2vw,54px)", "clamp(27px,3vw,38px)"][Math.min(g, 4)] + '">' + b + '</div><p class="de-quien" hidden></p></div>';
+    b = b && '<div class="generacion"><p>' + t + '</p><div class="apellidos" style="--t:' + ["", "clamp(52px,8vw,104px)", "clamp(42px,6vw,76px)", "clamp(33px,4.2vw,54px)", "clamp(27px,3vw,38px)"][Math.min(g, 4)] + '">' + b + '</div><p class="de-quien" hidden></p></div>';
+    if (g > LIMITE) antiguas += b; else h += b;
   }
+  if (antiguas) h += '<details class="antiguas"><summary>Apellidos más antiguos</summary>' + antiguas + "</details>";
   var primero = porId[YO].ap1, o = ORIGEN_APELLIDO;
   h += '<div class="origen"><h3>De dónde viene ' + esc(primero) + "</h3>" + (o.documentado || o.leyenda ? (o.documentado ? "<p><b>Documentado.</b> " + esc(o.documentado) + "</p>" : "") + (o.leyenda ? "<p><b>Leyenda.</b> " + esc(o.leyenda) + "</p>" : "") + '<p class="nota">' + esc(o.fuente) + "</p>" : "<p>Todavía no lo hemos investigado.</p>") + "</div>";
   seccion("apellidos", "Apellidos", "", h).addEventListener("click", function (ev) {
@@ -170,7 +181,7 @@ function pintarApellidos() {
 }
 
 function pintarPlan() {
-  var h = Object.keys(hueco).map(Number).filter(function (n) { return n > 1; }).sort(function (a, b) { return a - b; }).map(function (n) {
+  var h = Object.keys(hueco).map(Number).filter(function (n) { return n > 1 && generacion(n) <= LIMITE; }).sort(function (a, b) { return a - b; }).map(function (n) {
     var p = hueco[n], pl = PLAN[p.id] || {}, f = [];
     if (!p.ap2) f.push("segundo apellido");
     if (!p.nacimiento) f.push("nacimiento");
@@ -182,5 +193,7 @@ function pintarPlan() {
     if (!f.length) return "";
     return '<article class="tarea rama-' + ramaDeNumero(n) + '"><h3>' + boton(p) + "</h3><small>" + parentesco(p) + "</small><p><b>Falta:</b> " + f.join(", ") + ".</p>" + (pl.donde ? "<p><b>Dónde puede estar:</b> " + esc(pl.donde) + "</p>" : "") + (pl.paso ? "<p><b>Siguiente paso:</b> " + esc(pl.paso) + "</p>" : "") + "</article>";
   }).join("");
+  var lejos = PERSONAS.filter(function (p) { return numeroDe[p.id] && generacion(numeroDe[p.id]) > LIMITE; }).length;
+  if (lejos) h += '<article class="tarea rama-6"><h3>Antepasados más antiguos</h3><small>' + plural(lejos, "persona", "personas") + '</small><p><b>Falta:</b> leer sus partidas. Por ahora sus parentescos son probables.</p><p><b>Dónde puede estar:</b> Libros de la parroquia de Villapalacios, en el Archivo Diocesano de Albacete.</p><p><b>Siguiente paso:</b> Empezar por las más recientes y subir de una en una.</p></article>';
   seccion("plan", "Plan", "No falta nada por buscar.", h && '<div class="tareas">' + h + "</div>");
 }
