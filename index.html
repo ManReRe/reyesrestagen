@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="color-scheme" content="light dark">
+<title>Familia</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="barra">
+  <nav aria-label="Secciones">
+    <a href="#arbol">Árbol</a><a href="#anecdotas">Anécdotas</a><a href="#fotos">Fotos</a><a href="#documentos">Documentos</a><a href="#recorrido">Recorrido</a><a href="#lugares">Lugares</a><a href="#apellidos">Apellidos</a><a href="#plan">Plan</a>
+  </nav>
+  <div class="buscador">
+    <input id="buscar" type="search" placeholder="Buscar a alguien" aria-label="Buscar a alguien" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugerencias">
+    <ul id="sugerencias" role="listbox" hidden></ul>
+  </div>
+  <button id="ojo" class="boton-ojo" type="button" aria-pressed="false" aria-label="Ocultar los nombres de las personas vivas" title="Ocultar los nombres de las personas vivas">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="tachado" d="M4 20 20 4"/></svg>
+  </button>
+</header>
+<main>
+  <section id="arbol">
+    <div class="portada"><h1 id="titular"></h1><p id="resumen"></p></div>
+    <div class="mandos">
+      <div id="ramas" class="ramas" role="group" aria-label="Resaltar una rama"></div>
+      <div id="vistas" class="vistas" role="group" aria-label="Forma del árbol">
+        <button type="button" data-vista="clasico" aria-pressed="true">Árbol clásico</button><button type="button" data-vista="abanico" aria-pressed="false">Abanico</button>
+      </div>
+    </div>
+    <p id="aviso" class="aviso" hidden>Desliza hacia los lados para ver todo el árbol</p>
+    <div id="lienzo" class="lienzo" tabindex="0" aria-label="Árbol de la familia"></div>
+    <button id="ir-a-mi" class="ir-a-mi" type="button">Ir a mí</button>
+    <div class="bajo-arbol">
+      <button id="ver-parientes" class="pastilla" type="button" aria-expanded="false" aria-controls="parientes">Tíos, primos y otros parientes</button>
+      <div id="parientes" class="parientes" hidden></div>
+      <div id="leyenda" class="leyenda"></div>
+    </div>
+  </section>
+  <section id="anecdotas"></section>
+  <section id="fotos"></section>
+  <section id="documentos"></section>
+  <section id="recorrido"></section>
+  <section id="lugares"></section>
+  <section id="apellidos"></section>
+  <section id="plan"></section>
+</main>
+<aside id="ficha" class="ficha" role="dialog" aria-label="Ficha" tabindex="-1" hidden></aside>
+<dialog id="visor" class="visor" aria-label="Visor"></dialog>
+<script src="datos/personas.js"></script>
+<script src="datos/lugares.js"></script>
+<script src="datos/documentos.js"></script>
+<script src="datos/textos.js"></script>
+<script src="js/comun.js"></script>
+<script src="js/arbol.js"></script>
+<script src="js/ficha.js"></script>
+<script src="js/secciones.js"></script>
+<script src="js/inicio.js"></script>
+</body>
+</html>
