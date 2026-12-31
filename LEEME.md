@@ -31,6 +31,7 @@ Copia este bloque dentro de la lista `PERSONAS` y borra las líneas que no sepas
 
 - El `id` es único, sin espacios ni acentos.
 - `familiaDe`: pueblo de origen de su familia, si no se sabe dónde nació.
+- `parejaDe`: `id` de su pareja, para quien entró en la familia por matrimonio. Pon también `parentesco: "Tío, casado con…"`.
 - `hermanoDe`: `id` de su hermano, cuando no se conoce a los padres.
 - Para que un antepasado salga en el árbol, escribe su `id` en `padre` o `madre` de su hijo.
 - `sexo`: `"h"` o `"m"`.

@@ -28,11 +28,16 @@ function ramaDeNumero(n) {
   if (n === 3) return 6;
   return n >> (generacion(n) - 2);
 }
+// El padre o la madre que es de la familia, no el que entró por matrimonio
+function progenitor(p) {
+  var l = [porId[p.padre], porId[p.madre]].filter(Boolean);
+  return l.filter(function (q) { return !q.parejaDe; })[0] || l[0];
+}
 function rama(p) {
   if (!p) return 0;
   if (numeroDe[p.id]) return ramaDeNumero(numeroDe[p.id]);
   if (p.padre === porId[YO].padre && p.madre === porId[YO].madre) return 0;
-  return rama(porId[p.padre] || porId[p.madre] || porId[p.hermanoDe]);
+  return rama(progenitor(p) || porId[p.hermanoDe] || porId[p.parejaDe]);
 }
 // Ramas que pasan por un número del árbol: sirve para resaltarlas
 function ramasDe(n) { return n === 1 ? "4 5 6 7" : n === 2 ? "4 5" : n === 3 ? "6 7" : String(ramaDeNumero(n)); }
@@ -59,6 +64,8 @@ function bodaDe(a, b) { return BODAS.find(function (x) { return x.pareja.indexOf
 function parejasDe(p) {
   var ids = [];
   hijosDe(p).forEach(function (h) { ids.push(h.padre === p.id ? h.madre : h.padre); });
+  PERSONAS.forEach(function (q) { if (q.parejaDe === p.id) ids.push(q.id); });
+  if (p.parejaDe) ids.push(p.parejaDe);
   BODAS.forEach(function (b) { var i = b.pareja.indexOf(p.id); if (i >= 0) ids.push(b.pareja[1 - i]); });
   return ids.filter(function (id, i) { return porId[id] && ids.indexOf(id) === i; }).map(function (id) { return porId[id]; });
 }
@@ -81,7 +88,7 @@ function parentesco(p) {
     var a = generacion(dato);
     return (m ? "Tía" : "Tío") + ["", "", "", m ? " abuela" : " abuelo", m ? " bisabuela" : " bisabuelo"][a] || "Pariente";
   }
-  var pr = porId[p.padre] || porId[p.madre];
+  var pr = progenitor(p);
   if (pr) {
     var t = parentesco(pr);
     if (/^T[íi][oa]$/.test(t)) return m ? "Prima" : "Primo";

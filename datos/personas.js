@@ -47,10 +47,15 @@ var PERSONAS = [
 
   // Tíos y primos
   { id: "pedro-luis-reyes", nombre: "Pedro Luis", ap1: "Reyes", ap2: "Sánchez", sexo: "h", padre: "manuel-reyes-sanchez", madre: "angeles-sanchez", vive: null },
-  { id: "mercedes-reyes", nombre: "Mercedes", ap1: "Reyes", ap2: "Sánchez", sexo: "m", padre: "manuel-reyes-sanchez", madre: "angeles-sanchez", vive: null },
+  { id: "mercedes-reyes", nombre: "Mercedes", ap1: "Reyes", ap2: "Sánchez", sexo: "m", padre: "manuel-reyes-sanchez", madre: "angeles-sanchez", vive: true },
+  { id: "juan-jose-cabrera", nombre: "Juan José", ap1: "Cabrera", ap2: "Dorado", sexo: "h", parejaDe: "mercedes-reyes", parentesco: "Tío, casado con Mercedes", vive: true },
   { id: "javier-resta", nombre: "Javier", ap1: "Resta", ap2: "Cordero", sexo: "h", padre: "jesus-resta", madre: "mercedes-cordero", vive: null },
   { id: "vicenta-resta", nombre: "Vicenta", ap1: "Resta", ap2: "Cordero", sexo: "m", padre: "jesus-resta", madre: "mercedes-cordero", vive: null },
   { id: "pedro-reyes", nombre: "Pedro", ap1: "Reyes", ap2: "Revelles", sexo: "h", padre: "pedro-luis-reyes", vive: null },
+  { id: "irene-cabrera", nombre: "Irene", ap1: "Cabrera", ap2: "Reyes", sexo: "m", padre: "juan-jose-cabrera", madre: "mercedes-reyes", vive: true,
+    nacimiento: { fecha: "2011" } },
+  { id: "javier-cabrera", nombre: "Javier", ap1: "Cabrera", ap2: "Reyes", sexo: "h", padre: "juan-jose-cabrera", madre: "mercedes-reyes", vive: true,
+    nacimiento: { fecha: "2018" } },
   { id: "sara-resta", nombre: "Sara", ap1: "Resta", ap2: "Roca", sexo: "m", padre: "javier-resta", vive: null },
   { id: "marta-resta", nombre: "Marta", ap1: "Resta", ap2: "Roca", sexo: "m", padre: "javier-resta", vive: null },
   { id: "emilio-piqueras", nombre: "Emilio", ap1: "Piqueras", ap2: "Resta", sexo: "h", madre: "vicenta-resta", vive: null },

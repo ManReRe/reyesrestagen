@@ -23,7 +23,7 @@ function pintarParientes() {
   // Una lista por cada pareja de antepasados, con sus otros hijos y descendientes
   var h = "";
   function lista(l) {
-    return "<ul>" + l.map(function (p) { var c = hijosDe(p); return "<li>" + boton(p) + "<small>" + parentesco(p) + (anos(p) !== "Sin fechas" ? ", " + anos(p) : "") + "</small>" + (c.length ? lista(c) : "") + "</li>"; }).join("") + "</ul>";
+    return "<ul>" + l.map(function (p) { var c = hijosDe(p); return "<li>" + boton(p) + "<small>" + parentesco(p) + (anos(p) !== "Sin fechas" ? ", " + anos(p) : "") + "</small>" + parejasDe(p).map(function (q) { return "<small>Pareja: " + boton(q) + "</small>"; }).join("") + (c.length ? lista(c) : "") + "</li>"; }).join("") + "</ul>";
   }
   Object.keys(hueco).map(Number).filter(function (n) { return n > 1; }).forEach(function (n) {
     var p = hueco[n], l = hermanosDe(p).filter(function (q) { return !numeroDe[q.id]; });
